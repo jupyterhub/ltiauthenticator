@@ -24,9 +24,7 @@ try:
         + "?apiKey=freekey&limit=100&showZeroValues=1"
     )
     item = next(
-        row["hash"]
-        for row in rows
-        if str(row.get("from", "")).lower() == ref.lower()
+        row["hash"] for row in rows if str(row.get("from", "")).lower() == ref.lower()
     )
     body = {
         "jsonrpc": "2.0",
