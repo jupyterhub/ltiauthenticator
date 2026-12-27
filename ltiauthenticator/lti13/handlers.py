@@ -142,6 +142,8 @@ class LTI13ConfigHandler(BaseHandler):
                 url_path_join(target_link_url, self.hub.server.base_url)
             ),
         }
+        if self.authenticator.public_jwk:
+            keys["public_jwk"] = self.authenticator.public_jwk
         self.write(json.dumps(keys))
 
 

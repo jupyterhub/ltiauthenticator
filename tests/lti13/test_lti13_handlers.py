@@ -1,3 +1,4 @@
+import json
 from unittest.mock import patch
 
 import pytest
@@ -10,6 +11,7 @@ from ltiauthenticator.lti13.handlers import (
     NONCE_STATE_COOKIE_NAME,
     STATE_COOKIE_NAME,
     LTI13CallbackHandler,
+    LTI13ConfigHandler,
     LTI13LoginInitHandler,
     _deserialize_state,
     _serialize_state,
@@ -38,6 +40,52 @@ async def test_lti_13_handler_paths(app):
     assert "lti13/config" in handler_paths
     assert "lti13/oauth_login" in handler_paths
     assert "lti13/oauth_callback" in handler_paths
+
+
+async def test_lti13_config_handler_omits_public_jwk_by_default(req_handler):
+    """Test config handler omits public_jwk when unset."""
+    authenticator = MockLTI13Authenticator()
+    handler = req_handler(
+        LTI13ConfigHandler,
+        uri="https://hub.example.com/hub/lti13/config",
+        authenticator=authenticator,
+    )
+    await handler.get()
+    assert handler._headers["Content-Type"] == "application/json"
+    config = json.loads(b"".join(handler._write_buffer))
+    assert config["title"] == authenticator.tool_name
+    assert config["description"] == authenticator.tool_description
+    assert "public_jwk" not in config
+
+
+async def test_lti13_config_handler_omits_empty_public_jwk(req_handler):
+    """Test config handler omits public_jwk when explicitly set to an empty dict."""
+    authenticator = MockLTI13Authenticator(public_jwk={})
+    handler = req_handler(
+        LTI13ConfigHandler,
+        uri="https://hub.example.com/hub/lti13/config",
+        authenticator=authenticator,
+    )
+    await handler.get()
+    config = json.loads(b"".join(handler._write_buffer))
+    assert "public_jwk" not in config
+
+
+async def test_lti13_config_handler_includes_public_jwk_when_configured(
+    req_handler, jwks_endpoint_response
+):
+    """Test config handler includes public_jwk in config JSON when configured."""
+    public_jwk = jwks_endpoint_response["keys"][0]
+    authenticator = MockLTI13Authenticator(public_jwk=public_jwk)
+    handler = req_handler(
+        LTI13ConfigHandler,
+        uri="https://hub.example.com/hub/lti13/config",
+        authenticator=authenticator,
+    )
+    await handler.get()
+    assert handler._headers["Content-Type"] == "application/json"
+    config = json.loads(b"".join(handler._write_buffer))
+    assert config["public_jwk"] == public_jwk
 
 
 @pytest.mark.parametrize("method", ["GET", "POST"])
