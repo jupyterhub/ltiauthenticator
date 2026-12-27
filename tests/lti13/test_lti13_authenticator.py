@@ -10,6 +10,8 @@ from unittest.mock import patch
 
 import pytest
 from tornado.web import RequestHandler
+from traitlets import TraitError
+from traitlets.config import Config
 
 import ltiauthenticator.lti13.auth
 from ltiauthenticator.lti13.auth import LTI13Authenticator
@@ -20,6 +22,27 @@ from ltiauthenticator.lti13.error import LoginError
 async def test_authenticator_uri_scheme_defaults_to_auto():
     authenticator = LTI13Authenticator()
     assert authenticator.uri_scheme == "auto"
+
+
+async def test_authenticator_public_jwk_defaults_to_empty_dict():
+    authenticator = LTI13Authenticator()
+    assert authenticator.public_jwk == {}
+
+
+async def test_authenticator_public_jwk_rejects_non_dict():
+    authenticator = LTI13Authenticator()
+    with pytest.raises(TraitError):
+        authenticator.public_jwk = "not-a-dict"
+
+
+async def test_authenticator_public_jwk_configurable_via_traitlets(
+    jwks_endpoint_response,
+):
+    public_jwk = jwks_endpoint_response["keys"][0]
+    cfg = Config()
+    cfg.LTI13Authenticator.public_jwk = public_jwk
+    authenticator = LTI13Authenticator(config=cfg)
+    assert authenticator.public_jwk == public_jwk
 
 
 async def test_authenticator_uri_scheme_setter_is_case_insenstive():

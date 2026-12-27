@@ -6,6 +6,7 @@ from jupyterhub.auth import Authenticator  # type: ignore
 from jupyterhub.handlers import BaseHandler  # type: ignore
 from jupyterhub.utils import url_path_join  # type: ignore
 from traitlets import CaselessStrEnum, Unicode
+from traitlets import Dict as TraitletsDict
 from traitlets import List as TraitletsList
 from traitlets import Set as TraitletsSet
 
@@ -145,6 +146,18 @@ class LTI13Authenticator(Authenticator):
         Description of tool provided to the LMS when installed via the config URL.
 
         This is primarily used for display purposes.
+        """,
+    )
+
+    public_jwk = TraitletsDict(
+        config=True,
+        help="""
+        Public JSON Web Key (JWK) to include in the LTI 1.3 JSON config returned by the
+        config URL endpoint.
+
+        Some LMS platforms (such as Canvas) require a `public_jwk` field in the LTI 1.3
+        configuration JSON before allowing the tool to be registered via URL. When unset
+        or empty, `public_jwk` is omitted from the config JSON response.
         """,
     )
 
